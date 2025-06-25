@@ -16,7 +16,8 @@
         "build:browserext": "node ./build-scripts/prep-dirs.js && npm run webpack && node ./build-scripts/prep-browserext.js",
         "build:browserext-debug": "node ./build-scripts/prep-dirs.js && npm run webpack:debug && node ./build-scripts/prep-browserext.js",
         "package:browserext": "node ./build-scripts/prep-dirs.js && npm run build:browserext && node ./build-scripts/package-browserext.js",
-        "copy:debug-js-win": "npm run build:browserext-debug && less build/main.js | CLIP"
+        "copy:debug-js-win": "npm run build:browserext-debug && less build/main.js | CLIP",
+        "start": "web-ext run --source-dir ./build-browserext/ --target chromium --chromium-binary \"$(which brave)\""
     },
     "author": {
         "name": "Joshua Tzucker",
@@ -47,6 +48,7 @@
         "prettier": "^2.6.2",
         "replace": "^1.2.1",
         "typescript": "^4.6.3",
+        "web-ext": "^8.8.0",
         "webpack": "^5.72.0",
         "webpack-cli": "^4.9.2"
     },
