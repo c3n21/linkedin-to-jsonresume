@@ -919,10 +919,31 @@ window.LinkedinToResumeJson = (() => {
         _outputJsonStable.basics.profiles.push(formattedProfile);
     };
 
+    LinkedinToResumeJson.prototype.parseViaInternalApiProjects = async function parseViaInternalApiProjects() {
+        let projects = await this.voyagerFetch(
+            '/graphql?includeWebMetadata=true&variables=(start:0,count:20,paginationToken:null,pagedListComponent:urn%3Ali%3Afsd_profilePagedListComponent%3A%28ACoAACyR0AwBcbCDNucXOYSbuM5b_dGTuxsg9Yk%2CPROJECTS_VIEW_DETAILS%2Curn%3Ali%3Afsd_profile%3AACoAACyR0AwBcbCDNucXOYSbuM5b_dGTuxsg9Yk%2CNONE%2Cen_US%29)&queryId=voyagerIdentityDashProfileComponents.1ad109a952e36585fdc2e7c2dedcc357'
+        );
+        console.log(`projects '0':`, projects);
+
+        for (
+            let i = projects.data.data.identityDashProfileComponentsByPagedListComponent.paging.count;
+            i < projects.data.data.identityDashProfileComponentsByPagedListComponent.paging.total;
+            i = Math.max(i + projects.data.data.identityDashProfileComponentsByPagedListComponent.paging.count, projects.data.data.identityDashProfileComponentsByPagedListComponent.paging.total - 1)
+        ) {
+            projects = await this.voyagerFetch(
+                `/graphql?includeWebMetadata=true&variables=(start:${i},count:20,paginationToken:null,pagedListComponent:urn%3Ali%3Afsd_profilePagedListComponent%3A%28ACoAACyR0AwBcbCDNucXOYSbuM5b_dGTuxsg9Yk%2CPROJECTS_VIEW_DETAILS%2Curn%3Ali%3Afsd_profile%3AACoAACyR0AwBcbCDNucXOYSbuM5b_dGTuxsg9Yk%2CNONE%2Cen_US%29)&queryId=voyagerIdentityDashProfileComponents.1ad109a952e36585fdc2e7c2dedcc357`
+            );
+            console.log(`projects '${i}':`, projects);
+        }
+
+        _outputJsonStable.projects = ['stronzo'];
+    };
     LinkedinToResumeJson.prototype.parseViaInternalApiFullProfile = async function parseViaInternalApiFullProfile(useCache = true) {
         try {
             // Get full profile
             const profileParserResult = await this.getParsedProfile(useCache);
+
+            this.parseViaInternalApiProjects();
 
             // Some sections might require additional fetches to fill missing data
             if (profileParserResult.sections.work === 'incomplete') {
