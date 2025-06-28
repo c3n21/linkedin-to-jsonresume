@@ -919,24 +919,82 @@ window.LinkedinToResumeJson = (() => {
         _outputJsonStable.basics.profiles.push(formattedProfile);
     };
 
+    function getTitle(el) {
+        return String(el.components.entityComponent.titleV2.text.text);
+    }
+
+    /**
+     * @returns {any[]}
+     */
+    function getProjectMedias(el) {
+        return el.components.entityComponent.subComponents.components?.[3]?.components?.fixedListComponent?.components ?? [];
+    }
+
+    function getMediaComponent(el) {
+        return el?.components?.mediaComponent;
+    }
+
+    function getMediaName(media) {
+        return String(media.titleV2.text.text);
+    }
+
     LinkedinToResumeJson.prototype.parseViaInternalApiProjects = async function parseViaInternalApiProjects() {
-        let projects = await this.voyagerFetch(
+        /** @type ResumeSchemaStable['projects'] */
+        const newProjects = [];
+        const projects = [];
+        let voyagerResponse = await this.voyagerFetch(
             '/graphql?includeWebMetadata=true&variables=(start:0,count:20,paginationToken:null,pagedListComponent:urn%3Ali%3Afsd_profilePagedListComponent%3A%28ACoAACyR0AwBcbCDNucXOYSbuM5b_dGTuxsg9Yk%2CPROJECTS_VIEW_DETAILS%2Curn%3Ali%3Afsd_profile%3AACoAACyR0AwBcbCDNucXOYSbuM5b_dGTuxsg9Yk%2CNONE%2Cen_US%29)&queryId=voyagerIdentityDashProfileComponents.1ad109a952e36585fdc2e7c2dedcc357'
         );
-        console.log(`projects '0':`, projects);
+        projects.push(...voyagerResponse.data.data.identityDashProfileComponentsByPagedListComponent.elements);
+        // projects.data.data.identityDashProfileComponentsByPagedListComponent.elements.forEach((el) => {
+        //     newProjects.push({
+        //         name: getTitle(el)
+        //     });
+        // });
+
+        console.log(`projects '0':`, voyagerResponse);
 
         for (
-            let i = projects.data.data.identityDashProfileComponentsByPagedListComponent.paging.count;
-            i < projects.data.data.identityDashProfileComponentsByPagedListComponent.paging.total;
-            i = Math.max(i + projects.data.data.identityDashProfileComponentsByPagedListComponent.paging.count, projects.data.data.identityDashProfileComponentsByPagedListComponent.paging.total - 1)
+            let i = voyagerResponse.data.data.identityDashProfileComponentsByPagedListComponent.paging.count;
+            i < voyagerResponse.data.data.identityDashProfileComponentsByPagedListComponent.paging.total;
+            i = Math.max(
+                i + voyagerResponse.data.data.identityDashProfileComponentsByPagedListComponent.paging.count,
+                voyagerResponse.data.data.identityDashProfileComponentsByPagedListComponent.paging.total - 1
+            )
         ) {
-            projects = await this.voyagerFetch(
+            voyagerResponse = await this.voyagerFetch(
                 `/graphql?includeWebMetadata=true&variables=(start:${i},count:20,paginationToken:null,pagedListComponent:urn%3Ali%3Afsd_profilePagedListComponent%3A%28ACoAACyR0AwBcbCDNucXOYSbuM5b_dGTuxsg9Yk%2CPROJECTS_VIEW_DETAILS%2Curn%3Ali%3Afsd_profile%3AACoAACyR0AwBcbCDNucXOYSbuM5b_dGTuxsg9Yk%2CNONE%2Cen_US%29)&queryId=voyagerIdentityDashProfileComponents.1ad109a952e36585fdc2e7c2dedcc357`
             );
-            console.log(`projects '${i}':`, projects);
-        }
 
-        _outputJsonStable.projects = ['stronzo'];
+            projects.push(...voyagerResponse.data.data.identityDashProfileComponentsByPagedListComponent.elements);
+
+            console.log(`projects '${i}':`, voyagerResponse);
+        }
+        console.log('projects', projects);
+        _outputJsonStable.projects = _outputJsonStable.projects.map((project) => {
+            const found = projects.find((el) => {
+                return getTitle(el) === project.name;
+            });
+
+            if (!found) {
+                return project;
+            }
+
+            const medias = getProjectMedias(found);
+            console.log('found', found, project, medias);
+
+            return {
+                ...project,
+                media: medias.map((media) => {
+                    const mediaComponent = getMediaComponent(media);
+                    return {
+                        name: getMediaName(mediaComponent),
+                        url: mediaComponent?.actionTarget,
+                        thumbnail: mediaComponent?.thumbnail
+                    };
+                })
+            };
+        });
     };
     LinkedinToResumeJson.prototype.parseViaInternalApiFullProfile = async function parseViaInternalApiFullProfile(useCache = true) {
         try {
